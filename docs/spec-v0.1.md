@@ -522,7 +522,7 @@ There are 14 epics, in the suggested order of execution. Each one ends in a veri
 - [x] Output limit with `truncated` and `bytes` (`HeadTailBuffer`, `CommandOutput`)
 - [x] Record real session streams as fixtures in the test target (`scripts/record-session-fixtures.py`, with a fake `HOME` so no user or host name is recorded)
 - [x] Tests: simple command, failing command, large output, command without output, Ctrl+C mid-run, empty Enter, multi-line command, `exit`, chunks split inside an OSC (`SessionFixtureTests`)
-- [ ] Connect the parser to the terminal stream without blocking the UI
+- [x] Connect the parser to the terminal stream without blocking the UI (`SessionParser.events(from:)` reads `TerminalEmulating.output` in one detached task; commands go to the system log until E6)
 
 **Done when:** running `ls`, `false` and `python3 -c 'print(1)'` in the app produces exactly three start/end pairs with exit codes 0, 1 and 0, and all fixture tests pass.
 
@@ -532,6 +532,7 @@ There are 14 epics, in the suggested order of execution. Each one ends in a veri
 - [ ] Append-only writer on a serial queue, with batched `fsync` every 1 second
 - [ ] `session_start` when opening and `session_end` when closing the terminal
 - [ ] `seq` counter and command ids per file
+- [ ] Clean `raw_chunk` output with `OutputCleaner` and skip it when nothing is left: every session starts with one holding only zsh's `PROMPT_SP`
 - [ ] Reader that ignores unknown types and discards a malformed last line
 - [ ] "Crash" test: kill the process mid-write and check that the file remains readable
 

@@ -21,6 +21,11 @@ public protocol TerminalEmulating: AnyObject {
     /// Called once when the shell process exits, for example after `exit`.
     var onExit: (() -> Void)? { get set }
 
+    /// Every byte the shell prints, in order, as it is drawn. It finishes when
+    /// the shell exits or the terminal is closed. Read it from one place only:
+    /// an `AsyncStream` hands each chunk to a single reader.
+    var output: AsyncStream<[UInt8]> { get }
+
     func start(_ launch: ShellLaunch)
 
     /// Ends the shell and every program it started.

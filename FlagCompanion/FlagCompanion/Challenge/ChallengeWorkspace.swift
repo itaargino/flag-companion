@@ -11,6 +11,8 @@ final class TerminalTab: Identifiable {
     let number: Int
     var name: String
     let terminal: any TerminalEmulating
+    /// Parses the terminal's output into commands; ends when the shell exits.
+    @ObservationIgnored var recording: Task<Void, Never>?
 
     init(number: Int, terminal: any TerminalEmulating) {
         self.number = number
@@ -69,6 +71,7 @@ final class ChallengeWorkspace {
         tab.terminal.onExit = { [weak self, weak tab] in
             if let tab { self?.remove(tab) }
         }
+        tab.recording = SessionRecording.start(tabNumber: tab.number, output: tab.terminal.output)
         tab.terminal.start(
             ShellLaunch.login(shell: shell, in: filesFolder, integration: shellIntegration))
         tabs.append(tab)
