@@ -11,6 +11,7 @@ private final class FakeTerminal: TerminalEmulating {
     let view = NSView()
     var hasRunningCommand = false
     var onExit: (() -> Void)?
+    let (output, outputInput) = AsyncStream.makeStream(of: [UInt8].self)
     private(set) var startedLaunch: ShellLaunch?
     private(set) var wasTerminated = false
 

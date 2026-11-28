@@ -10,19 +10,28 @@ import SwiftTerm
 /// ```
 @MainActor
 public final class SwiftTermTerminal: TerminalEmulating {
-    private let terminalView = LocalProcessTerminalView(frame: .zero)
+    private let terminalView = OutputTappingTerminalView(frame: .zero)
     private let processEvents = ProcessEvents()
+    private let outputInput: AsyncStream<[UInt8]>.Continuation
 
     public var onExit: (() -> Void)?
     public var view: NSView { terminalView }
+    public let output: AsyncStream<[UInt8]>
 
     public init(fontSize: CGFloat = 13) {
+        (output, outputInput) = AsyncStream.makeStream(of: [UInt8].self)
         terminalView.font = .monospacedSystemFont(ofSize: fontSize, weight: .regular)
         // Text colors follow the system appearance, so the terminal matches light and dark mode.
         terminalView.nativeBackgroundColor = .textBackgroundColor
         terminalView.nativeForegroundColor = .textColor
         terminalView.processDelegate = processEvents
-        processEvents.onTerminated = { [weak self] in self?.onExit?() }
+        // Only a copy is made here, on the main thread; parsing happens
+        // wherever `output` is read.
+        terminalView.onOutput = { [outputInput] bytes in outputInput.yield(Array(bytes)) }
+        processEvents.onTerminated = { [weak self, outputInput] in
+            outputInput.finish()
+            self?.onExit?()
+        }
     }
 
     public var hasRunningCommand: Bool {
@@ -47,11 +56,24 @@ public final class SwiftTermTerminal: TerminalEmulating {
 
     public func terminate() {
         processEvents.onTerminated = nil
+        outputInput.finish()
         terminalView.process?.terminate()
     }
 
     public func focus() {
         terminalView.window?.makeFirstResponder(terminalView)
+    }
+}
+
+/// A `LocalProcessTerminalView` that also hands every chunk the shell prints
+/// to `onOutput`, right after drawing it. SwiftTerm calls `dataReceived` on
+/// the main thread, so `onOutput` must stay quick.
+private final class OutputTappingTerminalView: LocalProcessTerminalView {
+    var onOutput: ((ArraySlice<UInt8>) -> Void)?
+
+    override func dataReceived(slice: ArraySlice<UInt8>) {
+        super.dataReceived(slice: slice)
+        onOutput?(slice)
     }
 }
 
